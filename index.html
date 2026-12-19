@@ -39,9 +39,9 @@ button{touch-action:manipulation}#inst{background:#fff;color:#0f1730;border-radi
 .lab button{border-color:#ffffff80}
 .lab input:not([type=checkbox]){background:#fff;color:#0f1730;border-color:transparent;font-weight:700}
 .num{width:112px}
-.rack{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px 12px}
+.rack{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:18px 10px}
 .tube{display:grid;gap:5px;text-align:center;align-content:start}
-.tube b{font-size:20px;line-height:1.1;font-weight:800}.tube .nom{font-size:13px;line-height:1.1}
+.tube b{font-size:18px;white-space:nowrap;line-height:1.1;font-weight:800}.tube .nom{font-size:13px;line-height:1.1}
 .tube output{font-weight:700;font-size:17px;line-height:1.2}
 .glass{height:clamp(96px,15vw,168px);width:min(44px,70%);margin:auto;border:2px solid #fff;border-top:0;border-radius:0 0 24px 24px;position:relative;overflow:hidden;background:repeating-linear-gradient(to top,transparent 0 11px,#ffffff30 11px 12px)}
 .glass i{position:absolute;inset:auto 0 0;background:linear-gradient(90deg,#d3fbf0,var(--liq) 45%,#7fdcc6);transition:height .35s}
@@ -49,12 +49,12 @@ button{touch-action:manipulation}#inst{background:#fff;color:#0f1730;border-radi
 .tube.free .glass i{opacity:.45}
 .glass hr{position:absolute;left:0;right:0;bottom:66.6%;margin:0;border:0;border-top:3px dashed #fff}
 .tube.free hr{display:none}
-.tube input{text-align:center;padding:0 2px}
+.tube input{text-align:center;padding:0 2px}.lab .tube input[readonly]{background:#ffffff2e;color:#fff;border:1px dashed #ffffffa0}
 .tube small{font-size:13px;min-height:20px;line-height:1.25}
 .tube.off small{font-weight:700}
 .tube label{font-size:13px;gap:2px}
 .tools{margin-top:18px;align-items:center}
-@media(max-width:900px){.rack{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(max-width:900px){.rack{grid-template-columns:repeat(7,minmax(0,1fr))}}
 @media(max-width:480px){.rack{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 10px}.tube .nom{font-size:13px}}
 </style>
 <header class="band lab">
@@ -72,7 +72,7 @@ button{touch-action:manipulation}#inst{background:#fff;color:#0f1730;border-radi
   <button id="pEj">Cargar ejemplo</button><button id="pHo">Cargar Hoagland</button><button id="pNo">Vaciar ppm</button><button id="undo" disabled>Deshacer</button>
   <label class="chk"><input type="checkbox" id="water">Descontar lo que ya trae el agua</label>
  </div>
- <p class="note" id="exn" style="font-size:14px">Las ppm y las cuatro fuentes con que abre son un ejemplo. Cámbialas por las tuyas.</p>
+ <p class="note" id="exn" style="font-size:14px;max-width:68ch">Puedes pedir solo el N total, o el nítrico y el amoniacal por separado. Si llenas los dos, el total se suma solo. La página abre con un ejemplo; cámbialo por tus valores.</p>
 </header>
 
 <style>
@@ -149,8 +149,8 @@ dialog::backdrop{background:#0009}
 <script>
 {
 /*CORE*/
-const NU=[['N','Nitrógeno'],['P','Fósforo'],['K','Potasio'],['Ca','Calcio'],['Mg','Magnesio'],['S','Azufre'],['Fe','Hierro'],['Mn','Manganeso'],['Zn','Zinc'],['Cu','Cobre'],['B','Boro'],['Mo','Molibdeno']];
-const KEYS=NU.map(n=>n[0]),OX={P:.4364,K:.8301,Ca:.7147,Mg:.6030};
+const NU=[['N','N total'],['no3','Nítrico'],['nh4','Amoniacal'],['P','Fósforo'],['K','Potasio'],['Ca','Calcio'],['Mg','Magnesio'],['S','Azufre'],['Fe','Hierro'],['Mn','Manganeso'],['Zn','Zinc'],['Cu','Cobre'],['B','Boro'],['Mo','Molibdeno']];
+const KEYS=NU.map(n=>n[0]),NM=k=>({no3:'N-NO₃',nh4:'N-NH₄'}[k]||k),OX={P:.4364,K:.8301,Ca:.7147,Mg:.6030};
 // % de etiqueta, P K Ca Mg como óxidos. sol = solubilidad aproximada a 20 °C, g/L
 const LIB=[
 ['Nitrato de calcio',{no3:14.4,nh4:1.1,Ca:26.5},1200],['Nitrato de potasio',{no3:13,K:46},310],['Fosfato monoamónico (MAP)',{nh4:12,P:61},370],
@@ -182,7 +182,7 @@ function nnls(A,b){const n=A[0]?.length||0,x=Array(n).fill(0);if(!n||!A.length)r
    I.forEach((i,q)=>{x[i]+=al*(z[q]-x[i]);if(x[i]<=1e-12&&z[q]<=1e-12){x[i]=0;P.delete(i)}})}}
  return x.map((v,j)=>sc[j]?v/sc[j]:0)}
 // T: objetivos ppm (null = libre), W: ppm del agua, F: fuentes con fix en mg/L o null
-function calc(T,W,F){const ks=KEYS.filter(k=>T[k]>0),free=F.filter(f=>f.fix==null);
+function calc(T,W,F){const two=T.no3>0&&T.nh4>0,ks=KEYS.filter(k=>T[k]>0&&!(k==='N'&&two)),free=F.filter(f=>f.fix==null);
  const base=k=>(W[k]||0)+F.reduce((s,f)=>s+(f.fix!=null?f.fix*el(f,k)/100:0),0),w=k=>(k==='S'?.3:1)/T[k];
  const x=nnls(ks.map(k=>free.map(f=>el(f,k)/100*w(k))),ks.map(k=>(T[k]-base(k))*w(k)));
  const amt=F.map(f=>f.fix!=null?f.fix:x[free.indexOf(f)]||0),got={},dev={};
@@ -195,7 +195,7 @@ const fmt=(v,d)=>v.toLocaleString('es-CO',{maximumFractionDigits:d??(v>=100?0:v>
 const CL=[['no3','N nítrico (NO₃)'],['nh4','N amoniacal (NH₄)'],['ur','N ureico'],['P','P','P₂O₅'],['K','K','K₂O'],['Ca','Ca','CaO'],['Mg','Mg','MgO'],['S','S'],['Fe','Fe'],['Mn','Mn'],['Zn','Zn'],['Cu','Cu'],['B','B'],['Mo','Mo']];
 let uid=Date.now();
 const mk=n=>{const l=LIB.find(x=>x[0]===n);return {id:'f'+(uid++).toString(36),name:n,c:{...l[1]},ox:true,price:'',fix:null,sol:l[2]}};
-const EJ={N:'210',P:'40',K:'200',Ca:'150',Mg:'40',S:'55'},HO={N:'210',P:'31',K:'235',Ca:'200',Mg:'48',S:'64',Fe:'2,5',Mn:'0,5',Zn:'0,05',Cu:'0,02',B:'0,5',Mo:'0,01'};
+const EJ={N:'210',no3:'183',nh4:'27',P:'40',K:'200',Ca:'150',Mg:'40',S:'55'},HO={N:'210',no3:'210',nh4:'0',P:'31',K:'235',Ca:'200',Mg:'48',S:'64',Fe:'2,5',Mn:'0,5',Zn:'0,05',Cu:'0,02',B:'0,5',Mo:'0,01'};
 const first=()=>({t:{...EJ},w:{},water:false,vol:'100',lvl:'100',stock:false,fac:'100',src:[LIB[0],LIB[1],LIB[2],LIB[5]].map(l=>mk(l[0]))});
 let S=first(),hist=[],R,editing=null;
 const ok=s=>s&&s.t&&Array.isArray(s.src);
@@ -203,7 +203,7 @@ const snap=()=>{hist.push(JSON.stringify(S));if(hist.length>40)hist.shift();$('u
 const keep=()=>{try{localStorage.setItem('fertirriego',JSON.stringify(S))}catch{}};
 const say=t=>{$('say').textContent=t};
 
-$('rack').innerHTML=NU.map(([k,n])=>`<div class="tube" data-k="${k}"><b>${k}</b><span class="nom">${n}</span><output id="g-${k}"></output><div class="glass"><i></i><hr></div><input id="t-${k}" inputmode="decimal" autocomplete="off" aria-label="ppm objetivo de ${n}"><small></small><label class="wt" hidden>En agua<input id="w-${k}" inputmode="decimal" autocomplete="off" aria-label="ppm de ${n} en el agua"></label></div>`).join('');
+$('rack').innerHTML=NU.map(([k,n])=>`<div class="tube" data-k="${k}"><b>${NM(k)}</b><span class="nom">${n}</span><output id="g-${k}"></output><div class="glass"><i></i><hr></div><input id="t-${k}" inputmode="decimal" autocomplete="off" aria-label="ppm objetivo de ${n}"><small></small><label class="wt" hidden>En agua<input id="w-${k}" inputmode="decimal" autocomplete="off" aria-label="ppm de ${n} en el agua"></label></div>`).join('');
 $('add').innerHTML='<option value="">Elige una fuente</option>'+LIB.map(l=>`<option>${esc(l[0])}</option>`).join('');
 
 const comp=f=>CL.filter(c=>f.c[c[0]]>0).map(c=>`${fmt(f.c[c[0]],2)} % ${{no3:'N-NO₃',nh4:'N-NH₄',ur:'N-ureico'}[c[0]]||(f.ox&&c[2]||c[1])}`).join(', ');
@@ -217,15 +217,19 @@ function rows(){$('list').innerHTML=S.src.map(f=>`<div class="it" data-id="${esc
  <div class="bt"><button data-a="ed" aria-label="Editar ${esc(f.name)}">Editar</button><button data-a="rm" aria-label="Quitar ${esc(f.name)}">Quitar</button></div>
  <button class="lock" data-a="un" hidden>Cantidad fija. Volver a calcular</button></div>`).join('');$('empty').hidden=S.src.length>0}
 
+const has=v=>num(v)!=null,both=o=>has(o.no3)&&has(o.nh4),some=o=>has(o.no3)||has(o.nh4);
+const sumN=o=>String(+((num(o.no3)||0)+(num(o.nh4)||0)).toFixed(3)).replace('.',',');
 function goals(){const l=num(S.lvl),L=l>0?l/100:0,T={},W={};let bad=[];
- for(const k of KEYS){const v=num(S.t[k]);if(Number.isNaN(v))bad.push(k);T[k]=v>0?v*L:null;const w=S.water?num(S.w[k]):0;if(Number.isNaN(w))bad.push(k+' del agua');W[k]=w>0?w:0}
+ for(const k of KEYS){const v=num(S.t[k]);if(Number.isNaN(v))bad.push(NM(k));T[k]=v>0?v*L:null;const w=S.water?num(S.w[k]):0;if(Number.isNaN(w))bad.push(NM(k)+' del agua');W[k]=w>0?w:0}
+ const two=both(S.t);if(two)T.N=(T.no3||0)+(T.nh4||0)||null;if(S.water&&some(S.w))W.N=W.no3+W.nh4;
  if(!(num(S.vol,1)>0))bad.push('volumen');if(!(L>0))bad.push('nivel de dosis');return {T,W,bad}}
 
-function paint(){const {T,W,bad}=goals();R=calc(T,W,S.src);const V=vol(),[u,d]=unit();
- for(const t of $('rack').children){const k=t.dataset.k,g=R.got[k],v=R.dev[k],off=v!=null&&Math.abs(v)>.05;
-  t.classList.toggle('off',off);t.classList.toggle('free',v==null);
+function paint(){for(const [a,o,f] of[['t',S.t,both],['w',S.w,some]]){const i=$(a+'-N'),q=f(o);i.readOnly=q;const v=q?sumN(o):o.N??'';if(i.value!==v&&document.activeElement!==i)i.value=v}
+ const {T,W,bad}=goals();R=calc(T,W,S.src);const V=vol(),[u,d]=unit();
+ for(const t of $('rack').children){const k=t.dataset.k,g=R.got[k],v=R.dev[k],cero=(k==='no3'||k==='nh4')&&num(S.t[k])===0,off=cero?g>.05*(T.N||1):v!=null&&Math.abs(v)>.05;
+  t.classList.toggle('off',off);t.classList.toggle('free',v==null&&!off);
   t.querySelector('output').textContent=fmt(g);t.querySelector('i').style.height=(v==null?(g>0?20:0):Math.min(100,g/T[k]*66.6))+'%';
-  t.querySelector('small').textContent=v==null?'libre':Math.abs(v)<.005?'en el punto':(v>0?'+':'−')+fmt(Math.abs(v)*100,Math.abs(v)<.1?1:0)+' %';
+  t.querySelector('small').textContent=cero?(g>.05?'+'+fmt(g)+' ppm':'en el punto'):v==null?'libre':Math.abs(v)<.005?'en el punto':(v>0?'+':'−')+fmt(Math.abs(v)*100,Math.abs(v)<.1?1:0)+' %';
   t.querySelector('.wt').hidden=!S.water}
  $('for').textContent=V?`Para ${fmt(V,2)} L de solución final al ${S.lvl} %. Si cambias una cantidad a mano, queda fija y el resto se reajusta.`:'';
  S.src.forEach((f,i)=>{const r=$('list').children[i],a=R.amt[i]*V/d,inp=r.querySelector('input');
@@ -235,14 +239,16 @@ function paint(){const {T,W,bad}=goals();R=calc(T,W,S.src);const V=vol(),[u,d]=u
 
 function advice(T,W,bad){const m=[],worst=r=>Math.max(0,...KEYS.filter(k=>k!=='S'&&r.dev[k]!=null).map(k=>Math.abs(r.dev[k])));
  if(bad.length)m.push(`<div class="msg bad">Revisa el número que escribiste en: ${bad.map(esc).join(', ')}.</div>`);
+ for(const k of['no3','nh4'])if(!both(S.t)&&T.N&&T[k]>T.N)m.push(`<div class="msg bad">Pediste más ${NM(k)} que N total. Sube el N total o déjalo vacío.</div>`);
  if(S.src.length){
  const no=KEYS.filter(k=>T[k]>0&&R.got[k]===0);
- if(no.length)m.push(`<div class="msg">Ninguna de tus fuentes aporta ${no.join(', ')}.</div>`);
- for(const k of KEYS)if(R.dev[k]>.05){const top=S.src.map((f,i)=>[f.name,R.amt[i]*el(f,k)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>esc(x[0]));
-  m.push(`<div class="msg">Sobra ${k} (${fmt(R.got[k])} de ${fmt(T[k])} ppm).${top.length?' Viene sobre todo de '+top.join(' y ')+'.':''}</div>`)}
- const low=KEYS.filter(k=>R.dev[k]<-.05&&R.got[k]>0);if(low.length)m.push(`<div class="msg">Falta ${low.map(k=>`${k} (${fmt(R.got[k])} de ${fmt(T[k])} ppm)`).join(', ')}.</div>`)}
+ if(no.length)m.push(`<div class="msg">Ninguna de tus fuentes aporta ${no.map(NM).join(', ')}.</div>`);
+ const forma=['no3','nh4'].some(k=>Math.abs(R.dev[k]||0)>.05),solo=k=>k!=='N'||!forma;
+ for(const k of KEYS)if(R.dev[k]>.05&&solo(k)){const top=S.src.map((f,i)=>[f.name,R.amt[i]*el(f,k)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>esc(x[0]));
+  m.push(`<div class="msg">Sobra ${NM(k)} (${fmt(R.got[k])} de ${fmt(T[k])} ppm).${top.length?' Viene sobre todo de '+top.join(' y ')+'.':''}</div>`)}
+ const low=KEYS.filter(k=>R.dev[k]<-.05&&R.got[k]>0&&solo(k));if(low.length)m.push(`<div class="msg">Falta ${low.map(k=>`${NM(k)} (${fmt(R.got[k])} de ${fmt(T[k])} ppm)`).join(', ')}.</div>`)}
  if(worst(R)>.05){let b=null;for(const l of LIB){if(S.src.some(f=>f.name===l[0])||/^(Urea|Cloruro|Fosfato diam)/.test(l[0]))continue;const r=calc(T,W,[...S.src,{c:l[1],ox:true,fix:null}]);if(!b||r.err<b.e-1e-9)b={e:r.err,n:l[0],r}}
-  if(b&&b.e<R.err*.9){const g=KEYS.filter(k=>R.dev[k]!=null&&Math.abs(R.dev[k])-Math.abs(b.r.dev[k])>.03).map(k=>`${k} ${fmt(R.got[k])} → ${fmt(b.r.got[k])}`);
+  if(b&&b.e<R.err*.9){const g=KEYS.filter(k=>R.dev[k]!=null&&Math.abs(R.dev[k])-Math.abs(b.r.dev[k])>.03).map(k=>`${NM(k)} ${fmt(R.got[k])} → ${fmt(b.r.got[k])}`);
    m.push(`<div class="msg"><span>La fuente que más acerca la mezcla a tu objetivo es ${esc(b.n)}${g.length?': '+g.join(', ')+' ppm':''}.</span><button data-add="${esc(b.n)}">Agregar</button></div>`)}}
  if(S.stock){const F=num(S.fac);S.src.forEach((f,i)=>{const c=R.amt[i]*F/1000;if(f.sol&&c>f.sol)m.push(`<div class="msg bad">${esc(f.name)} quedaría a ${fmt(c)} g/L en la madre y su solubilidad a 20 °C es de unos ${f.sol} g/L. Concentra menos veces.</div>`);
   if(el(f,'Ca')>0&&(el(f,'P')>0||el(f,'S')>0))m.push(`<div class="msg bad">${esc(f.name)} trae calcio junto con fosfato o sulfato: puede precipitar en una solución madre.</div>`)})}
@@ -263,7 +269,7 @@ function summary(V,u,d){const g=R.got,form=k=>S.src.reduce((s,f,i)=>s+R.amt[i]*(
 
 const all=()=>{fields();rows();paint()};
 const addSrc=n=>{snap();S.src.push(mk(n));rows();paint()};
-$('rack').addEventListener('input',e=>{const [a,k]=e.target.id.split('-');S[a][k]=e.target.value;paint()});
+$('rack').addEventListener('input',e=>{if(e.target.readOnly)return;const [a,k]=e.target.id.split('-');S[a][k]=e.target.value;paint()});
 for(const i of['vol','lvl','fac'])$(i).addEventListener('input',e=>{S[i]=e.target.value;paint()});
 for(const i of['water','stock'])$(i).addEventListener('change',e=>{S[i]=e.target.checked;paint()});
 document.querySelectorAll('[data-l]').forEach(b=>b.addEventListener('click',()=>{S.lvl=b.dataset.l;fields();paint()}));
@@ -302,7 +308,7 @@ $('recs').addEventListener('click',async e=>{const b=e.target.closest('[data-o]'
  if(!b.dataset.sure){b.dataset.sure=1;b.textContent='¿Borrar? Confirma';setTimeout(()=>{b.textContent='Borrar';delete b.dataset.sure},4000);return}
  try{const n=recs.filter(x=>x!==r);putLocal(n);recs=n;showRecs();say('Receta borrada.')}catch{say('No se pudo borrar.')}});
 $('copy').addEventListener('click',async()=>{const V=vol(),[u,d]=unit(),n=v=>String(+v.toPrecision(5)).replace('.',','),{T}=goals();
- const t=[`Volumen (L)\t${n(V)}`,'',`Fuente\tCantidad (${u})\tmg/L`+(S.stock?'\tTanque':''),...S.src.map((f,i)=>`${f.name}\t${n(R.amt[i]*V/d)}\t${n(R.amt[i])}`+(S.stock?'\t'+tank(f):'')),'','Nutriente\tObjetivo (ppm)\tObtenido (ppm)',...KEYS.filter(k=>T[k]||R.got[k]).map(k=>`${k}\t${T[k]?n(T[k]):''}\t${n(R.got[k])}`)].join('\n');
+ const t=[`Volumen (L)\t${n(V)}`,'',`Fuente\tCantidad (${u})\tmg/L`+(S.stock?'\tTanque':''),...S.src.map((f,i)=>`${f.name}\t${n(R.amt[i]*V/d)}\t${n(R.amt[i])}`+(S.stock?'\t'+tank(f):'')),'','Nutriente\tObjetivo (ppm)\tObtenido (ppm)',...KEYS.filter(k=>T[k]||R.got[k]).map(k=>`${k==='N'?'N total':NM(k)}\t${T[k]?n(T[k]):''}\t${n(R.got[k])}`)].join('\n');
  try{await navigator.clipboard.writeText(t);say('Copiado. Pégalo en Google Sheets o Excel y queda en columnas.')}catch{say('El navegador no dejó copiar.')}});
 
 try{const l=JSON.parse(localStorage.getItem('fertirriego'));if(ok(l))S=l}catch{}
