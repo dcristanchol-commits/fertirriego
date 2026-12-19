@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icono-180.png"><link rel="icon" href="icono-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fertirriego"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1747c9">
+<title>Calculadora de fertirriego</title>
+<style>
+@font-face{font-family:"Schibsted Grotesk";src:url(fuente.woff2) format("woff2");font-weight:400 900;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1322);--ink:light-dark(#0f1730,#eaf0ff);--mut:light-dark(#4f5873,#a6b1d0);--line:light-dark(#d5daea,#2b3554);--lab:light-dark(#1747c9,#12318f);--liq:#a9f2df;--bad:light-dark(#c2321b,#ff9a89);--act:light-dark(#1747c9,#9db8ff);--soft:light-dark(#eef2ff,#172140)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,48px) max(16px,calc((100vw - 1200px)/2),4vw)}
+h1{font-size:clamp(30px,4.4vw,44px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(23px,3vw,30px);line-height:1.1;margin:0;font-weight:800;letter-spacing:-.01em}
+p{margin:0;max-width:68ch}.mut{color:var(--mut);font-size:14px}
+button,input,select{font:inherit;color:inherit;min-height:44px;border-radius:8px}
+button{cursor:pointer;border:1px solid var(--line);background:none;padding:0 14px;font-weight:500}
+button.main{background:var(--act);color:var(--bg);border-color:transparent;font-weight:700}
+input,select{border:1px solid var(--line);background:var(--bg);padding:0 10px;width:100%;font-size:16px}
+:focus-visible{outline:3px solid #ffb3a6;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}label{font-size:14px;display:grid;gap:4px}
+label.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:16px}label.chk input{width:22px;min-height:22px;height:22px;accent-color:#1747c9;flex:none}
+[hidden]{display:none!important}
+body::before{content:"";position:fixed;z-index:9;inset:0 0 auto;height:env(safe-area-inset-top);background:var(--lab)}
+.band{padding-left:max(16px,calc((100vw - 1200px)/2),4vw,env(safe-area-inset-left));padding-right:max(16px,calc((100vw - 1200px)/2),4vw,env(safe-area-inset-right))}
+header.band{padding-top:calc(env(safe-area-inset-top) + clamp(24px,3.5vw,48px))}main>.band:last-child{padding-bottom:calc(env(safe-area-inset-bottom) + 32px)}
+button{touch-action:manipulation}#inst{background:#fff;color:#0f1730;border-radius:10px;padding:12px 16px;margin:0 0 18px;max-width:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.lab{background:var(--lab);color:#fff}
+.lab .top{display:flex;flex-wrap:wrap;gap:18px 28px;justify-content:space-between;align-items:end;margin-bottom:22px}
+.lab p{margin-top:8px;max-width:44ch}
+.lab button{border-color:#ffffff80}
+.lab input:not([type=checkbox]){background:#fff;color:#0f1730;border-color:transparent;font-weight:700}
+.num{width:112px}
+.rack{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px 12px}
+.tube{display:grid;gap:5px;text-align:center;align-content:start}
+.tube b{font-size:20px;line-height:1.1;font-weight:800}.tube .nom{font-size:13px;line-height:1.1}
+.tube output{font-weight:700;font-size:17px;line-height:1.2}
+.glass{height:clamp(96px,15vw,168px);width:min(44px,70%);margin:auto;border:2px solid #fff;border-top:0;border-radius:0 0 24px 24px;position:relative;overflow:hidden;background:repeating-linear-gradient(to top,transparent 0 11px,#ffffff30 11px 12px)}
+.glass i{position:absolute;inset:auto 0 0;background:linear-gradient(90deg,#d3fbf0,var(--liq) 45%,#7fdcc6);transition:height .35s}
+.tube.off .glass i{background:linear-gradient(90deg,#ffc2b8,#ff8b78 45%,#f06a55)}
+.tube.free .glass i{opacity:.45}
+.glass hr{position:absolute;left:0;right:0;bottom:66.6%;margin:0;border:0;border-top:3px dashed #fff}
+.tube.free hr{display:none}
+.tube input{text-align:center;padding:0 2px}
+.tube small{font-size:13px;min-height:20px;line-height:1.25}
+.tube.off small{font-weight:700}
+.tube label{font-size:13px;gap:2px}
+.tools{margin-top:18px;align-items:center}
+@media(max-width:900px){.rack{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(max-width:480px){.rack{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 10px}.tube .nom{font-size:13px}}
+</style>
+<header class="band lab">
+ <p id="inst" hidden>Para instalarla: toca Compartir, luego Agregar a inicio y deja activado Abrir como app web.</p>
+ <div class="top">
+  <div><h1>Calculadora de fertirriego</h1><p>Escribe las ppm (mg/L) que quieres de cada nutriente. La línea punteada es tu objetivo y el nivel es lo que dan tus fuentes.</p></div>
+  <div class="row">
+   <label>Volumen (L)<input id="vol" class="num" inputmode="decimal" autocomplete="off"></label>
+   <label>Nivel de dosis (%)<input id="lvl" class="num" inputmode="decimal" autocomplete="off"></label>
+   <button data-l="100">100 %</button><button data-l="75">75 %</button><button data-l="50">50 %</button>
+  </div>
+ </div>
+ <div class="rack" id="rack"></div>
+ <div class="row tools">
+  <button id="pEj">Cargar ejemplo</button><button id="pHo">Cargar Hoagland</button><button id="pNo">Vaciar ppm</button><button id="undo" disabled>Deshacer</button>
+  <label class="chk"><input type="checkbox" id="water">Descontar lo que ya trae el agua</label>
+ </div>
+ <p class="note" id="exn" style="font-size:14px">Las ppm y las cuatro fuentes con que abre son un ejemplo. Cámbialas por las tuyas.</p>
+</header>
+
+<style>
+.src .head{display:flex;flex-wrap:wrap;gap:14px 24px;justify-content:space-between;align-items:end;margin-bottom:14px}
+#add{width:min(310px,100%)}
+.it{display:grid;grid-template-columns:minmax(0,1fr) 210px 88px auto;gap:6px 20px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.it h3{margin:0;font-size:18px;line-height:1.25}
+.amt{display:flex;align-items:center;gap:8px}.amt input{font-size:24px;font-weight:800;min-height:52px;text-align:right}
+.amt span{font-weight:700;width:22px}
+.lock{grid-column:2;min-height:44px;font-size:14px;justify-self:start}
+.bt{display:flex;gap:8px}
+#empty{padding:28px 0;border-top:1px solid var(--line)}
+#adv{display:grid;gap:10px;margin-top:8px}
+.msg{background:var(--soft);border-radius:10px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between}
+.msg.bad{color:var(--bad);font-weight:500}
+@media(max-width:760px){.it{grid-template-columns:minmax(0,1fr) auto}.it>div:first-child{grid-column:1/-1}.tk{text-align:right}.lock{grid-column:1/-1}.bt{grid-column:1/-1}}
+</style>
+<main>
+<section class="band src">
+ <div class="head"><div><h2>Cuánto pesar</h2><p class="mut" id="for"></p></div>
+  <div class="row"><label>Agregar fuente<select id="add"></select></label><button id="own">Crear fuente propia</button></div></div>
+ <div id="list"></div>
+ <p id="empty" hidden>Todavía no hay fuentes. Agrega una de la lista o crea la tuya con los porcentajes de la etiqueta.</p>
+ <div id="adv" aria-live="polite"></div>
+</section>
+
+<style>
+.sum{background:var(--soft)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:22px 32px;margin:18px 0 26px}
+.figs strong{display:block;font-size:clamp(28px,3.6vw,40px);line-height:1.1;font-weight:800}
+#tanks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:20px 40px;margin-top:16px}
+#tanks b{white-space:nowrap}#tanks h3{margin:0 0 6px;font-size:19px}#tanks div div{display:flex;justify-content:space-between;gap:16px;padding:7px 0;border-top:1px solid var(--line)}
+</style>
+<section class="band sum">
+ <h2>Cómo queda la solución</h2>
+ <div class="figs" id="figs"></div>
+ <div class="row"><label class="chk"><input type="checkbox" id="stock">Preparar solución madre concentrada</label>
+ <label id="facL">Veces concentrada<input id="fac" class="num" inputmode="decimal" autocomplete="off"></label></div>
+ <div id="tanks"></div>
+</section>
+
+<style>
+.rec{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}
+#recs{margin-top:16px}details{margin-top:28px}summary{cursor:pointer;font-weight:700;min-height:44px;padding:10px 0}details p{margin-bottom:10px}
+dialog{border:0;border-radius:16px;padding:22px;width:min(640px,calc(100vw - 24px));max-height:calc(100% - 24px);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#0009}
+.cmp{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px;margin:16px 0}
+</style>
+<section class="band">
+ <h2>Recetas guardadas</h2>
+ <div class="row" style="margin-top:14px"><label style="flex:1 1 220px;max-width:340px">Nombre de la receta<input id="rname" autocomplete="off" placeholder="Lechuga, semana 3"></label><button class="main" id="save">Guardar receta</button><button id="copy">Copiar resultado</button></div>
+ <div class="row" style="margin-top:10px"><button id="bak">Respaldar recetas</button><button id="res">Restaurar respaldo</button><input type="file" id="fil" accept=".json,application/json" hidden></div>
+ <p class="mut">Las recetas viven solo en este dispositivo. Si borras la app, se borran. Guarda un respaldo de vez en cuando.</p>
+ <p class="mut" id="say" role="status" style="margin-top:8px"></p>
+ <div id="recs"></div>
+ <p class="mut" id="off" style="margin-top:20px"></p>
+ <details><summary>Cómo se hace el cálculo</summary>
+ <p>mg/L de nutriente = mg/L de fertilizante × % del elemento ÷ 100. Los óxidos de la etiqueta se pasan a elemento: P₂O₅ × 0,4364 = P; K₂O × 0,8301 = K; CaO × 0,7147 = Ca; MgO × 0,6030 = Mg.</p>
+ <p>Como cada fertilizante trae varios nutrientes, la página busca la mezcla que deja la menor desviación porcentual entre todos los objetivos a la vez, sin cantidades negativas (mínimos cuadrados no negativos). El azufre pesa menos en ese ajuste porque las plantas toleran bien un exceso moderado. Un nutriente sin ppm no entra al ajuste, pero se muestra cuánto queda.</p>
+ <p>La CE se estima como la suma de cationes (K, Ca, Mg, NH₄) en meq/L dividida entre 10, sin contar el sodio del agua. Mídela siempre con conductímetro, igual que el pH.</p>
+ <p>Las composiciones de la lista son valores comerciales típicos. Compáralas con la etiqueta de tu producto y corrígelas con Editar.</p></details>
+</section>
+</main>
+
+<dialog id="dlg" aria-labelledby="dt"><form id="df">
+ <h2 id="dt">Fuente propia</h2>
+ <div class="row" style="margin-top:14px"><label style="flex:2 1 220px">Nombre<input id="dn" required autocomplete="off"></label><label style="flex:1 1 140px">Precio por kg (opcional)<input id="dp" inputmode="decimal" autocomplete="off"></label></div>
+ <label style="margin-top:12px">La etiqueta expresa P, K, Ca y Mg como<select id="dox"><option value="1">Óxidos (P₂O₅, K₂O, CaO, MgO)</option><option value="0">Elemento (P, K, Ca, Mg)</option></select></label>
+ <div class="cmp" id="cmp"></div>
+ <p id="de" role="alert" style="color:var(--bad)"></p>
+ <div class="row" style="margin-top:12px"><button class="main">Guardar fuente</button><button type="button" id="dx">Cancelar</button></div>
+</form></dialog>
+
+<script>
+{
+/*CORE*/
+const NU=[['N','Nitrógeno'],['P','Fósforo'],['K','Potasio'],['Ca','Calcio'],['Mg','Magnesio'],['S','Azufre'],['Fe','Hierro'],['Mn','Manganeso'],['Zn','Zinc'],['Cu','Cobre'],['B','Boro'],['Mo','Molibdeno']];
+const KEYS=NU.map(n=>n[0]),OX={P:.4364,K:.8301,Ca:.7147,Mg:.6030};
+// % de etiqueta, P K Ca Mg como óxidos. sol = solubilidad aproximada a 20 °C, g/L
+const LIB=[
+['Nitrato de calcio',{no3:14.4,nh4:1.1,Ca:26.5},1200],['Nitrato de potasio',{no3:13,K:46},310],['Fosfato monoamónico (MAP)',{nh4:12,P:61},370],
+['Fosfato monopotásico (MKP)',{P:52,K:34},225],['Fosfato diamónico (DAP)',{nh4:18,P:46},0],['Sulfato de magnesio heptahidratado',{Mg:16,S:13},700],
+['Sulfato de potasio',{K:50,S:18},110],['Nitrato de magnesio',{no3:11,Mg:15.5},700],['Sulfato de amonio',{nh4:21,S:24},750],['Urea',{ur:46},1050],['Cloruro de potasio',{K:60},340],
+['Quelato de hierro EDTA 13 %',{Fe:13},0],['Quelato de hierro DTPA 11 %',{Fe:11},0],['Quelato de hierro EDDHA 6 %',{Fe:6},0],['Sulfato de hierro heptahidratado',{Fe:20,S:11.5},0],
+['Sulfato de manganeso monohidratado',{Mn:32,S:18.5},0],['Sulfato de zinc heptahidratado',{Zn:22.5,S:11},0],['Sulfato de cobre pentahidratado',{Cu:25,S:12.8},0],
+['Ácido bórico',{B:17},47],['Bórax',{B:11},0],['Molibdato de sodio',{Mo:39},0]];
+const num=(s,miles)=>{s=String(s??'').trim().replace(/\s/g,'');if(!s)return null;
+ if(s.includes(',')&&s.includes('.'))s=s.lastIndexOf(',')>s.lastIndexOf('.')?s.replace(/\./g,'').replace(',','.'):s.replace(/,/g,'');
+ else if(miles&&/^[1-9]\d{0,2}([.,]\d{3})+$/.test(s))s=s.replace(/[.,]/g,'');else s=s.replace(',','.');
+ return /^\d*\.?\d*$/.test(s)&&s!=='.'?+s:NaN};
+const el=(f,k)=>{const c=f.c;if(k==='N')return (c.no3||0)+(c.nh4||0)+(c.ur||0);return (c[k]||0)*(f.ox&&OX[k]||1)};
+function solve(M,b){const n=b.length,a=M.map((r,i)=>[...r,b[i]]);
+ for(let i=0;i<n;i++){let p=i;for(let r=i;r<n;r++)if(Math.abs(a[r][i])>Math.abs(a[p][i]))p=r;[a[i],a[p]]=[a[p],a[i]];
+  for(let r=0;r<n;r++)if(r!==i){const f=a[r][i]/a[i][i];for(let c=i;c<=n;c++)a[r][c]-=f*a[i][c]}}
+ return a.map((r,i)=>r[n]/r[i])}
+function nnls(A,b){const n=A[0]?.length||0,x=Array(n).fill(0);if(!n||!A.length)return x;
+ const sc=x.map((_,j)=>Math.hypot(...A.map(r=>r[j]))||0);
+ const Q=A.map(r=>r.map((v,j)=>sc[j]?v/sc[j]:0));
+ const G=x.map((_,i)=>x.map((_,j)=>Q.reduce((s,r)=>s+r[i]*r[j],0)+(i===j?1e-9:0))),h=x.map((_,j)=>Q.reduce((s,r,i)=>s+r[j]*b[i],0));
+ const P=new Set;
+ for(let it=0;it<300;it++){
+  let best=-1,bw=1e-8;for(let j=0;j<n;j++)if(!P.has(j)&&sc[j]){const w=h[j]-G[j].reduce((s,g,k)=>s+g*x[k],0);if(w>bw){bw=w;best=j}}
+  if(best<0)break;P.add(best);
+  for(let k=0;k<60&&P.size;k++){const I=[...P],z=solve(I.map(i=>I.map(j=>G[i][j])),I.map(i=>h[i]));
+   if(z.every(v=>v>1e-12)){I.forEach((i,q)=>x[i]=z[q]);break}
+   let al=1;I.forEach((i,q)=>{if(z[q]<=1e-12)al=Math.min(al,x[i]/((x[i]-z[q])||1))});
+   I.forEach((i,q)=>{x[i]+=al*(z[q]-x[i]);if(x[i]<=1e-12&&z[q]<=1e-12){x[i]=0;P.delete(i)}})}}
+ return x.map((v,j)=>sc[j]?v/sc[j]:0)}
+// T: objetivos ppm (null = libre), W: ppm del agua, F: fuentes con fix en mg/L o null
+function calc(T,W,F){const ks=KEYS.filter(k=>T[k]>0),free=F.filter(f=>f.fix==null);
+ const base=k=>(W[k]||0)+F.reduce((s,f)=>s+(f.fix!=null?f.fix*el(f,k)/100:0),0),w=k=>(k==='S'?.3:1)/T[k];
+ const x=nnls(ks.map(k=>free.map(f=>el(f,k)/100*w(k))),ks.map(k=>(T[k]-base(k))*w(k)));
+ const amt=F.map(f=>f.fix!=null?f.fix:x[free.indexOf(f)]||0),got={},dev={};
+ for(const k of KEYS){got[k]=(W[k]||0)+F.reduce((s,f,i)=>s+amt[i]*el(f,k)/100,0);dev[k]=T[k]>0?got[k]/T[k]-1:null}
+ const err=ks.reduce((s,k)=>s+((k==='S'?.3:1)*dev[k])**2,0);return {amt,got,dev,err}}
+/*FIN*/
+
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const fmt=(v,d)=>v.toLocaleString('es-CO',{maximumFractionDigits:d??(v>=100?0:v>=10?1:v>=1?2:3)});
+const CL=[['no3','N nítrico (NO₃)'],['nh4','N amoniacal (NH₄)'],['ur','N ureico'],['P','P','P₂O₅'],['K','K','K₂O'],['Ca','Ca','CaO'],['Mg','Mg','MgO'],['S','S'],['Fe','Fe'],['Mn','Mn'],['Zn','Zn'],['Cu','Cu'],['B','B'],['Mo','Mo']];
+let uid=Date.now();
+const mk=n=>{const l=LIB.find(x=>x[0]===n);return {id:'f'+(uid++).toString(36),name:n,c:{...l[1]},ox:true,price:'',fix:null,sol:l[2]}};
+const EJ={N:'210',P:'40',K:'200',Ca:'150',Mg:'40',S:'55'},HO={N:'210',P:'31',K:'235',Ca:'200',Mg:'48',S:'64',Fe:'2,5',Mn:'0,5',Zn:'0,05',Cu:'0,02',B:'0,5',Mo:'0,01'};
+const first=()=>({t:{...EJ},w:{},water:false,vol:'100',lvl:'100',stock:false,fac:'100',src:[LIB[0],LIB[1],LIB[2],LIB[5]].map(l=>mk(l[0]))});
+let S=first(),hist=[],R,editing=null;
+const ok=s=>s&&s.t&&Array.isArray(s.src);
+const snap=()=>{hist.push(JSON.stringify(S));if(hist.length>40)hist.shift();$('undo').disabled=false};
+const keep=()=>{try{localStorage.setItem('fertirriego',JSON.stringify(S))}catch{}};
+const say=t=>{$('say').textContent=t};
+
+$('rack').innerHTML=NU.map(([k,n])=>`<div class="tube" data-k="${k}"><b>${k}</b><span class="nom">${n}</span><output id="g-${k}"></output><div class="glass"><i></i><hr></div><input id="t-${k}" inputmode="decimal" autocomplete="off" aria-label="ppm objetivo de ${n}"><small></small><label class="wt" hidden>En agua<input id="w-${k}" inputmode="decimal" autocomplete="off" aria-label="ppm de ${n} en el agua"></label></div>`).join('');
+$('add').innerHTML='<option value="">Elige una fuente</option>'+LIB.map(l=>`<option>${esc(l[0])}</option>`).join('');
+
+const comp=f=>CL.filter(c=>f.c[c[0]]>0).map(c=>`${fmt(f.c[c[0]],2)} % ${{no3:'N-NO₃',nh4:'N-NH₄',ur:'N-ureico'}[c[0]]||(f.ox&&c[2]||c[1])}`).join(', ');
+const tank=f=>el(f,'Ca')>0?'A':['P','S','B','Mo','Mn','Zn','Cu'].some(k=>el(f,k)>0)?'B':'A';
+const vol=()=>{const v=num(S.vol,1);return v>0?v:0},unit=()=>vol()>=5000?['kg',1e6]:['g',1e3];
+
+function fields(){for(const k of KEYS){$('t-'+k).value=S.t[k]??'';$('w-'+k).value=S.w[k]??''}
+ for(const i of['vol','lvl','fac'])$(i).value=S[i];$('water').checked=S.water;$('stock').checked=S.stock}
+function rows(){$('list').innerHTML=S.src.map(f=>`<div class="it" data-id="${esc(f.id)}"><div><h3>${esc(f.name)}</h3><span class="mut">${esc(comp(f))}</span></div>
+ <div class="amt"><input id="a-${esc(f.id)}" inputmode="decimal" autocomplete="off" aria-label="Cantidad de ${esc(f.name)}"><span></span></div><div class="tk mut"></div>
+ <div class="bt"><button data-a="ed" aria-label="Editar ${esc(f.name)}">Editar</button><button data-a="rm" aria-label="Quitar ${esc(f.name)}">Quitar</button></div>
+ <button class="lock" data-a="un" hidden>Cantidad fija. Volver a calcular</button></div>`).join('');$('empty').hidden=S.src.length>0}
+
+function goals(){const l=num(S.lvl),L=l>0?l/100:0,T={},W={};let bad=[];
+ for(const k of KEYS){const v=num(S.t[k]);if(Number.isNaN(v))bad.push(k);T[k]=v>0?v*L:null;const w=S.water?num(S.w[k]):0;if(Number.isNaN(w))bad.push(k+' del agua');W[k]=w>0?w:0}
+ if(!(num(S.vol,1)>0))bad.push('volumen');if(!(L>0))bad.push('nivel de dosis');return {T,W,bad}}
+
+function paint(){const {T,W,bad}=goals();R=calc(T,W,S.src);const V=vol(),[u,d]=unit();
+ for(const t of $('rack').children){const k=t.dataset.k,g=R.got[k],v=R.dev[k],off=v!=null&&Math.abs(v)>.05;
+  t.classList.toggle('off',off);t.classList.toggle('free',v==null);
+  t.querySelector('output').textContent=fmt(g);t.querySelector('i').style.height=(v==null?(g>0?20:0):Math.min(100,g/T[k]*66.6))+'%';
+  t.querySelector('small').textContent=v==null?'libre':Math.abs(v)<.005?'en el punto':(v>0?'+':'−')+fmt(Math.abs(v)*100,Math.abs(v)<.1?1:0)+' %';
+  t.querySelector('.wt').hidden=!S.water}
+ $('for').textContent=V?`Para ${fmt(V,2)} L de solución final al ${S.lvl} %. Si cambias una cantidad a mano, queda fija y el resto se reajusta.`:'';
+ S.src.forEach((f,i)=>{const r=$('list').children[i],a=R.amt[i]*V/d,inp=r.querySelector('input');
+  if(document.activeElement!==inp)inp.value=(a?+a.toPrecision(a>=100?Math.max(4,Math.floor(Math.log10(a))+2):4):0).toString().replace('.',',');
+  r.querySelector('.amt span').textContent=u;r.querySelector('.lock').hidden=f.fix==null;r.querySelector('.tk').textContent=S.stock?'Tanque '+tank(f):fmt(R.amt[i])+' mg/L'});
+ advice(T,W,bad);summary(V,u,d);keep()}
+
+function advice(T,W,bad){const m=[],worst=r=>Math.max(0,...KEYS.filter(k=>k!=='S'&&r.dev[k]!=null).map(k=>Math.abs(r.dev[k])));
+ if(bad.length)m.push(`<div class="msg bad">Revisa el número que escribiste en: ${bad.map(esc).join(', ')}.</div>`);
+ if(S.src.length){
+ const no=KEYS.filter(k=>T[k]>0&&R.got[k]===0);
+ if(no.length)m.push(`<div class="msg">Ninguna de tus fuentes aporta ${no.join(', ')}.</div>`);
+ for(const k of KEYS)if(R.dev[k]>.05){const top=S.src.map((f,i)=>[f.name,R.amt[i]*el(f,k)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>esc(x[0]));
+  m.push(`<div class="msg">Sobra ${k} (${fmt(R.got[k])} de ${fmt(T[k])} ppm).${top.length?' Viene sobre todo de '+top.join(' y ')+'.':''}</div>`)}
+ const low=KEYS.filter(k=>R.dev[k]<-.05&&R.got[k]>0);if(low.length)m.push(`<div class="msg">Falta ${low.map(k=>`${k} (${fmt(R.got[k])} de ${fmt(T[k])} ppm)`).join(', ')}.</div>`)}
+ if(worst(R)>.05){let b=null;for(const l of LIB){if(S.src.some(f=>f.name===l[0])||/^(Urea|Cloruro|Fosfato diam)/.test(l[0]))continue;const r=calc(T,W,[...S.src,{c:l[1],ox:true,fix:null}]);if(!b||r.err<b.e-1e-9)b={e:r.err,n:l[0],r}}
+  if(b&&b.e<R.err*.9){const g=KEYS.filter(k=>R.dev[k]!=null&&Math.abs(R.dev[k])-Math.abs(b.r.dev[k])>.03).map(k=>`${k} ${fmt(R.got[k])} → ${fmt(b.r.got[k])}`);
+   m.push(`<div class="msg"><span>La fuente que más acerca la mezcla a tu objetivo es ${esc(b.n)}${g.length?': '+g.join(', ')+' ppm':''}.</span><button data-add="${esc(b.n)}">Agregar</button></div>`)}}
+ if(S.stock){const F=num(S.fac);S.src.forEach((f,i)=>{const c=R.amt[i]*F/1000;if(f.sol&&c>f.sol)m.push(`<div class="msg bad">${esc(f.name)} quedaría a ${fmt(c)} g/L en la madre y su solubilidad a 20 °C es de unos ${f.sol} g/L. Concentra menos veces.</div>`);
+  if(el(f,'Ca')>0&&(el(f,'P')>0||el(f,'S')>0))m.push(`<div class="msg bad">${esc(f.name)} trae calcio junto con fosfato o sulfato: puede precipitar en una solución madre.</div>`)})}
+ const h=m.join('');if($('adv').innerHTML!==h)$('adv').innerHTML=h}
+
+function summary(V,u,d){const g=R.got,form=k=>S.src.reduce((s,f,i)=>s+R.amt[i]*(f.c[k]||0)/100,0),nh=form('nh4'),no=form('no3'),ur=form('ur'),n=nh+no+ur;
+ const ce=(g.K/39.1+g.Ca/20.04+g.Mg/12.15+nh/14.01)/10,tot=R.amt.reduce((a,b)=>a+b,0);
+ let cost=0,miss=0;S.src.forEach((f,i)=>{const p=num(f.price,1);if(p>0)cost+=p*R.amt[i]*V/1e6;else if(R.amt[i]>0)miss++});
+ const fg=[[fmt(ce,2)+' dS/m','CE estimada'],[fmt(tot/1000,2)+' g/L','Sales disueltas en total'],[n?fmt(nh/n*100,0)+' %':'0 %',`Del N es amoniacal (${fmt(no)} NO₃, ${fmt(nh)} NH₄${ur?', '+fmt(ur)+' ureico':''} ppm). En hidroponía se suele buscar menos del 20 %`],
+ [cost?'$ '+fmt(cost,0):'Sin precio',cost?(miss?`Costo parcial, falta el precio de ${miss}`:`Costo de ${fmt(V,2)} L`):'Pon el precio por kg en Editar para ver el costo']];
+ $('figs').innerHTML=fg.map(f=>`<div><strong>${f[0]}</strong><span class="mut">${f[1]}</span></div>`).join('');
+ $('facL').hidden=!S.stock;const F=num(S.fac);
+ if(!S.stock){$('tanks').innerHTML='';return}
+ if(!(F>=1)){$('tanks').innerHTML='<p>Escribe cuántas veces quieres concentrar, por ejemplo 100.</p>';return}
+ $('tanks').innerHTML=['A','B'].map(t=>{const l=S.src.map((f,i)=>[f,R.amt[i]]).filter(x=>tank(x[0])===t&&x[1]>0);
+  return `<div><h3>Tanque ${t}: ${fmt(V/F,3)} L</h3>${l.map(x=>`<div><span>${esc(x[0].name)}</span><b>${fmt(x[1]*V/d)} ${u}</b></div>`).join('')||'<p class="mut">Vacío</p>'}</div>`}).join('')+
+  `<p class="mut" style="grid-column:1/-1">Usa ${fmt(1000/F,2)} mL de cada tanque por litro de agua. El calcio va aparte de fosfatos y sulfatos para que no precipite.</p>`}
+
+const all=()=>{fields();rows();paint()};
+const addSrc=n=>{snap();S.src.push(mk(n));rows();paint()};
+$('rack').addEventListener('input',e=>{const [a,k]=e.target.id.split('-');S[a][k]=e.target.value;paint()});
+for(const i of['vol','lvl','fac'])$(i).addEventListener('input',e=>{S[i]=e.target.value;paint()});
+for(const i of['water','stock'])$(i).addEventListener('change',e=>{S[i]=e.target.checked;paint()});
+document.querySelectorAll('[data-l]').forEach(b=>b.addEventListener('click',()=>{S.lvl=b.dataset.l;fields();paint()}));
+const pre=(id,o)=>$(id).addEventListener('click',()=>{snap();S.t={...o};fields();paint()});pre('pEj',EJ);pre('pHo',HO);pre('pNo',{});
+$('undo').addEventListener('click',()=>{const h=hist.pop();if(h)S=JSON.parse(h);$('undo').disabled=!hist.length;all()});
+$('add').addEventListener('change',e=>{if(e.target.value)addSrc(e.target.value);e.target.value=''});
+$('adv').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(b)addSrc(b.dataset.add)});
+$('list').addEventListener('focusin',e=>{if(e.target.matches('input')){e.target._v=e.target.value;e.target.select()}});
+$('list').addEventListener('input',e=>{const f=S.src.find(x=>'a-'+x.id===e.target.id),v=num(e.target.value);if(!f||!vol())return;f.fix=v>=0&&v!=null?v*unit()[1]/vol():null;paint()});
+$('list').addEventListener('focusout',()=>setTimeout(paint));
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const i=S.src.findIndex(f=>f.id===b.closest('.it').dataset.id),f=S.src[i];
+ if(b.dataset.a==='rm'){snap();S.src.splice(i,1);rows();paint()}else if(b.dataset.a==='un'){f.fix=null;paint()}else open_(f)});
+
+const lab=()=>{const o=$('dox').value==='1';CL.forEach(c=>{$('cl-'+c[0]).textContent=(o&&c[2]||c[1])+' %'})};
+$('cmp').innerHTML=CL.map(c=>`<label><span id="cl-${c[0]}"></span><input id="c-${c[0]}" inputmode="decimal" autocomplete="off"></label>`).join('');
+function open_(f){editing=f||null;$('dt').textContent=f?'Editar fuente':'Crear fuente propia';$('dn').value=f?.name||'';$('dp').value=f?.price||'';$('dox').value=f&&!f.ox?'0':'1';$('de').textContent='';
+ CL.forEach(c=>$('c-'+c[0]).value=f?.c[c[0]]?String(f.c[c[0]]).replace('.',','):'');lab();$('dlg').showModal()}
+$('own').addEventListener('click',()=>open_());$('dx').addEventListener('click',()=>$('dlg').close());$('dox').addEventListener('change',lab);
+$('df').addEventListener('submit',e=>{e.preventDefault();const c={};let sum=0,bad=false;CL.forEach(x=>{const v=num($('c-'+x[0]).value);if(Number.isNaN(v))bad=true;else if(v>0){c[x[0]]=v;sum+=v}});
+ const er=bad?'Hay un porcentaje que no es un número.':!sum?'Escribe al menos un porcentaje.':sum>100?'Los porcentajes suman más de 100.':Number.isNaN(num($('dp').value,1))?'El precio no es un número.':'';
+ if(er){$('de').textContent=er;return}
+ const o={name:$('dn').value.trim()||'Fuente sin nombre',price:$('dp').value.trim(),ox:$('dox').value==='1',c};snap();
+ if(editing)Object.assign(S.src.find(f=>f.id===editing.id),o);else S.src.push({id:'f'+(uid++).toString(36),fix:null,sol:0,...o});$('dlg').close();rows();paint()});
+
+// recetas: se guardan en el dispositivo
+let recs=[];
+const local=()=>{try{return JSON.parse(localStorage.getItem('fertirriego-recetas'))||[]}catch{return[]}};
+const showRecs=()=>{$('recs').innerHTML=recs.map(r=>`<div class="rec" data-r="${esc(r.id)}"><div><b>${esc(r.name)}</b><br><span class="mut">${esc(r.s?.vol??'')} L, ${esc(r.s?.src?.length??0)} fuentes</span></div><div class="bt"><button data-o="op">Abrir</button><button data-o="rm">Borrar</button></div></div>`).join('')||'<p class="mut">Aún no has guardado ninguna.</p>'};
+const putLocal=n=>localStorage.setItem('fertirriego-recetas',JSON.stringify(n));
+$('save').addEventListener('click',async()=>{const name=$('rname').value.trim();if(!name){say('Ponle un nombre a la receta para guardarla.');$('rname').focus();return}
+ const old=recs.find(r=>r.name===name),r={id:old?.id||'r'+Date.now().toString(36),name,at:Date.now(),s:JSON.parse(JSON.stringify(S))};
+ try{const n=[r,...recs.filter(x=>x.id!==r.id)];putLocal(n);recs=n;showRecs();navigator.storage?.persist?.().catch(()=>{});
+  say((old?'Receta actualizada.':'Receta guardada.'))}catch{say('No se pudo guardar la receta. Intenta de nuevo.')}});
+$('recs').addEventListener('click',async e=>{const b=e.target.closest('[data-o]');if(!b)return;const r=recs.find(x=>x.id===b.closest('.rec').dataset.r);if(!r)return;
+ if(b.dataset.o==='op'){if(!ok(r.s))return;snap();S=JSON.parse(JSON.stringify(r.s));$('rname').value=r.name;all();say(`Abriste ${r.name}.`);scrollTo({top:0});return}
+ if(!b.dataset.sure){b.dataset.sure=1;b.textContent='¿Borrar? Confirma';setTimeout(()=>{b.textContent='Borrar';delete b.dataset.sure},4000);return}
+ try{const n=recs.filter(x=>x!==r);putLocal(n);recs=n;showRecs();say('Receta borrada.')}catch{say('No se pudo borrar.')}});
+$('copy').addEventListener('click',async()=>{const V=vol(),[u,d]=unit(),n=v=>String(+v.toPrecision(5)).replace('.',','),{T}=goals();
+ const t=[`Volumen (L)\t${n(V)}`,'',`Fuente\tCantidad (${u})\tmg/L`+(S.stock?'\tTanque':''),...S.src.map((f,i)=>`${f.name}\t${n(R.amt[i]*V/d)}\t${n(R.amt[i])}`+(S.stock?'\t'+tank(f):'')),'','Nutriente\tObjetivo (ppm)\tObtenido (ppm)',...KEYS.filter(k=>T[k]||R.got[k]).map(k=>`${k}\t${T[k]?n(T[k]):''}\t${n(R.got[k])}`)].join('\n');
+ try{await navigator.clipboard.writeText(t);say('Copiado. Pégalo en Google Sheets o Excel y queda en columnas.')}catch{say('El navegador no dejó copiar.')}});
+
+try{const l=JSON.parse(localStorage.getItem('fertirriego'));if(ok(l))S=l}catch{}
+all();recs=local();showRecs();
+
+$('bak').addEventListener('click',async()=>{if(!recs.length){say('Todavía no hay recetas para respaldar.');return}
+ const f=new File([JSON.stringify(recs)],'recetas-fertirriego.json',{type:'application/json'});
+ try{if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){await navigator.share({files:[f]});say('Respaldo listo.');return}}catch(e){if(e.name==='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000);say('Respaldo listo.')});
+$('res').addEventListener('click',()=>$('fil').click());
+const good=r=>r&&typeof r.id==='string'&&typeof r.name==='string'&&ok(r.s)&&r.s.src.every(f=>f&&typeof f.id==='string'&&f.c&&typeof f.c==='object');
+$('fil').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{const l=JSON.parse(await f.text()).filter(good);if(!l.length)throw 0;const m=new Map(recs.map(r=>[r.id,r]));l.forEach(r=>{const o=m.get(r.id);if(!o||r.at>o.at)m.set(r.id,r)});
+  const n=[...m.values()].sort((a,b)=>b.at-a.at);putLocal(n);recs=n;showRecs();say(`Respaldo cargado: ${l.length} ${l.length===1?'receta':'recetas'}.`)}catch{say('Ese archivo no es un respaldo de esta app.')}});
+
+const inst=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+if(!inst&&/iPhone|iPad/.test(navigator.userAgent))$('inst').hidden=false;
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{$('off').textContent='Lista para usar sin internet.'}).catch(()=>{$('off').textContent='No se pudo preparar el uso sin internet. Ábrela otra vez con señal.'});
+}
+</script></body></html>
